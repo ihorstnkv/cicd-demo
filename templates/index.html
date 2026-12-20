@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #0b1020;
+            color: #ffffff;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 2rem 1rem;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 6vw, 4.5rem);
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-align: center;
+            animation: fadeIn 1s ease-out both;
+        }
+
+        h1 .key {
+            color: #ff4d6d;
+            text-shadow: 0 0 18px rgba(255, 77, 109, 0.6);
+        }
+
+        .loop {
+            width: min(92vw, 760px);
+            height: auto;
+            overflow: visible;
+            animation: fadeIn 1s ease-out 0.3s both;
+        }
+
+        /* The infinity track */
+        .track {
+            fill: none;
+            stroke: url(#loopGradient);
+            stroke-width: 14;
+            stroke-linecap: round;
+            opacity: 0.9;
+        }
+
+        /* Moving dashes along the track */
+        .flow {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.35);
+            stroke-width: 3;
+            stroke-dasharray: 6 18;
+            animation: flow 1.2s linear infinite;
+        }
+
+        @keyframes flow {
+            to { stroke-dashoffset: -24; }
+        }
+
+        .side-label {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            fill: rgba(255, 255, 255, 0.85);
+        }
+
+        .stage {
+            font-size: 15px;
+            font-weight: 600;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            fill: rgba(255, 255, 255, 0.45);
+            transition: fill 0.3s, font-size 0.3s;
+        }
+
+        .stage.active {
+            fill: #ffffff;
+            font-size: 19px;
+        }
+
+        .dot {
+            fill: #ffffff;
+            filter: url(#glow);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.2rem 1rem;
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.6);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-15px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>AUTOMATION IS <span class="key">KEY</span></h1>
+
+        <svg class="loop" viewBox="0 0 640 320" role="img"
+             aria-label="DevOps cycle: plan, code, build, test, release, deploy, operate, monitor">
+            <defs>
+                <linearGradient id="loopGradient" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#4dabf7"/>
+                    <stop offset="50%" stop-color="#9775fa"/>
+                    <stop offset="100%" stop-color="#ff4d6d"/>
+                </linearGradient>
+                <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge>
+                        <feMergeNode in="blur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+            </defs>
+
+            <!-- Starts in the middle, goes around the DEV loop, then the OPS loop -->
+            <path id="loopPath" class="track"
+                  d="M320,160
+                     C260,60 80,60 80,160
+                     C80,260 260,260 320,160
+                     C380,60 560,60 560,160
+                     C560,260 380,260 320,160 Z"/>
+            <use href="#loopPath" class="flow"/>
+
+            <text class="side-label" x="185" y="160">DEV</text>
+            <text class="side-label" x="455" y="160">OPS</text>
+
+            <g id="stages"></g>
+            <circle id="dot" class="dot" r="9"/>
+        </svg>
+    </main>
+
+    <footer>
+        Webpage for demo CI/CD project. Made for VNTU 2026
+    </footer>
+
+    <script>
+        const stages = ["PLAN", "CODE", "BUILD", "TEST", "RELEASE", "DEPLOY", "OPERATE", "MONITOR"];
+        const path = document.getElementById("loopPath");
+        const dot = document.getElementById("dot");
+        const group = document.getElementById("stages");
+        const total = path.getTotalLength();
+        const LOOP_SECONDS = 10;
+
+        // Label positions around the loops, in the order the dot passes them
+        const positions = [
+            [195, 62], [40, 100], [40, 222], [195, 260],    // DEV loop
+            [445, 62], [600, 100], [600, 222], [445, 260]   // OPS loop
+        ];
+
+        const labels = stages.map((name, i) => {
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("class", "stage");
+            text.setAttribute("x", positions[i][0]);
+            text.setAttribute("y", positions[i][1]);
+            text.textContent = name;
+            group.appendChild(text);
+            return { text };
+        });
+
+        function tick(time) {
+            const pos = ((time / 1000) % LOOP_SECONDS) / LOOP_SECONDS * total;
+            const p = path.getPointAtLength(pos);
+            dot.setAttribute("cx", p.x);
+            dot.setAttribute("cy", p.y);
+
+            // Highlight the stage whose segment the dot is in
+            const active = Math.floor(pos / (total / stages.length));
+            labels.forEach((l, i) => l.text.classList.toggle("active", i === active));
+
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    </script>
+</body>
+</html>
